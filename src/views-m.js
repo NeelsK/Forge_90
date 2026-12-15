@@ -217,7 +217,7 @@ function woRender() {
     return `<li class="${has ? 'done' : k === (WO.edit != null ? WO.edit : firstOpen) ? 'cur' : ''} ${WO.edit === k ? 'edit' : ''}">${has ? `<button type="button" class="wo-set" data-act="wo-edit" data-k="${k}" aria-label="Change set ${k + 1}">` : '<span class="wo-set">'}
       <span class="n">${has ? icon('check') : k + 1}</span>${has ? `<span class="num"><b>${loadTxt(s.w)} ${wU()} × ${s.r}</b></span>${isPR ? '<span class="pill acc">PR</span>' : ''}<span class="wo-ed">${icon('edit')}</span>` : `<span class="muted">${k === firstOpen ? 'Next set' : 'Set ' + (k + 1)}</span>`}${has ? '</button>' : '</span>'}</li>`; }).join('');
   const last = lastPerformance(id, d); const sug = suggestion(id, r.reps, d);
-  const lastTxt = last ? `Last time <span class="num">${last.sets.map(s => `${loadTxt(s.w)}×${s.r}`).join(', ')}</span>${sug ? ` → <b>${esc(sug.text.replace(/^Last best: [^→]*→\s*/, ''))}</b>` : ''}` : `First time — pick a weight you can lift for ${esc(r.reps)} reps with ${esc(r.rir)} in reserve.`;
+  const lastTxt = last ? `Last time <span class="num">${last.sets.map(s => `${loadTxt(s.w)}×${s.r}`).join(', ')}</span>${sug ? ` → <b>${esc(sug.text.replace(/^Last best: [^→]*→\s*/, ''))}</b>` + ladderUpBtn(sug) : ''}` : `First time — pick a weight you can lift for ${esc(r.reps)} reps with ${esc(r.rir)} in reserve.`;
   const nextEx = rows[WO.i + 1]; const allDone = rows.every(x => exLogged(d, x));
   const k = WO.edit != null ? WO.edit : firstOpen;
   root.innerHTML = `<div class="wom" role="dialog" aria-label="Workout"><div class="wo-in">

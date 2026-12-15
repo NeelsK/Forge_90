@@ -7,7 +7,7 @@
 const GROUP_REGION = { Chest: 'chest', Back: 'lats', Shoulders: 'sideDelt', Biceps: 'biceps', Triceps: 'triceps', Quads: 'quads', Hamstrings: 'hamstrings', Glutes: 'glutes', Calves: 'calves', Core: 'abs' };
 let XE = null;
 function slotOptionsFor(group, sel) {
-  const slots = Object.entries(SLOTS).filter(([, v]) => v.group === group);
+  const slots = Object.entries(SLOTS).filter(([, v]) => v.group === group && !v.ladder);
   return `<option value="">Library only — don’t add to the rotation</option>` + slots.map(([k, v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>Add to “${esc(v.label)}” rotation (${v.vars.filter(id => !exOffNow(id)).length + (CUSTOM_SLOT[k] || []).filter(e => e.id !== (XE && XE.id)).length} → ${v.vars.filter(id => !exOffNow(id)).length + (CUSTOM_SLOT[k] || []).filter(e => e.id !== (XE && XE.id)).length + 1} variations)</option>`).join('');
 }
 function exerciseEditor(id, group) {
