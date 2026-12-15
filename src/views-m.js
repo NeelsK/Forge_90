@@ -181,6 +181,7 @@ function woClose() {
 function woRefresh() { if (WO && WO.open) { if (!woEntry() || !woEntry().w) { woClose(); return; } woRender(); } else rtPill(); }
 function woPrefill(r) {
   const id = r.ex.id; if (WO.w[id] != null && WO.r[id] != null) return;
+  if (r.ladder) { const logs = setsOf(WO.d, id).filter(s => s && +s.r > 0); WO.w[id] = ''; WO.r[id] = logs.length ? +logs[logs.length - 1].r : repRange(r.reps)[0]; return; }
   const logs = setsOf(WO.d, id).filter(s => s && +s.r > 0);
   if (logs.length) { const s = logs[logs.length - 1]; WO.w[id] = s.w != null ? qLoad(s.w) : ''; WO.r[id] = +s.r; return; }
   const [lo, hi] = repRange(r.reps); const last = lastPerformance(id, WO.d); const ex = EX[id];
@@ -215,9 +216,9 @@ function woRender() {
   const sets = Array.from({ length: Math.max(r.sets, logs.length) }, (_, k) => { const s = logs[k]; const has = s && +s.r > 0;
     const isPR = has && today && today.pr && today.bestSet === s;
     return `<li class="${has ? 'done' : k === (WO.edit != null ? WO.edit : firstOpen) ? 'cur' : ''} ${WO.edit === k ? 'edit' : ''}">${has ? `<button type="button" class="wo-set" data-act="wo-edit" data-k="${k}" aria-label="Change set ${k + 1}">` : '<span class="wo-set">'}
-      <span class="n">${has ? icon('check') : k + 1}</span>${has ? `<span class="num"><b>${loadTxt(s.w)} ${wU()} × ${s.r}</b></span>${isPR ? '<span class="pill acc">PR</span>' : ''}<span class="wo-ed">${icon('edit')}</span>` : `<span class="muted">${k === firstOpen ? 'Next set' : 'Set ' + (k + 1)}</span>`}${has ? '</button>' : '</span>'}</li>`; }).join('');
+      <span class="n">${has ? icon('check') : k + 1}</span>${has ? `<span class="num"><b>${r.ladder ? '' : `${loadTxt(s.w)} ${wU()} × `}${s.r}</b></span>${isPR ? '<span class="pill acc">PR</span>' : ''}<span class="wo-ed">${icon('edit')}</span>` : `<span class="muted">${k === firstOpen ? 'Next set' : 'Set ' + (k + 1)}</span>`}${has ? '</button>' : '</span>'}</li>`; }).join('');
   const last = lastPerformance(id, d); const sug = suggestion(id, r.reps, d);
-  const lastTxt = last ? `Last time <span class="num">${last.sets.map(s => `${loadTxt(s.w)}×${s.r}`).join(', ')}</span>${sug ? ` → <b>${esc(sug.text.replace(/^Last best: [^→]*→\s*/, ''))}</b>` + ladderUpBtn(sug) : ''}` : `First time — pick a weight you can lift for ${esc(r.reps)} reps with ${esc(r.rir)} in reserve.`;
+  const lastTxt = last ? `Last time <span class="num">${last.sets.map(s => r.ladder ? `${s.r}${ladderUnit(id) === 's' ? ' s' : ''}` : `${loadTxt(s.w)}×${s.r}`).join(', ')}</span>${sug ? ` → <b>${esc(sug.text.replace(/^Last best: [^→]*→\s*/, ''))}</b>` + ladderUpBtn(sug) : ''}` : `First time — pick a weight you can lift for ${esc(r.reps)} reps with ${esc(r.rir)} in reserve.`;
   const nextEx = rows[WO.i + 1]; const allDone = rows.every(x => exLogged(d, x));
   const k = WO.edit != null ? WO.edit : firstOpen;
   root.innerHTML = `<div class="wom" role="dialog" aria-label="Workout"><div class="wo-in">
@@ -231,8 +232,8 @@ function woRender() {
       <div class="wo-last">${lastTxt}</div>
       ${full ? `<div class="card wo-full"><b>All ${r.sets} sets logged</b><p class="muted small">${nextEx ? 'Next: ' + esc(nextEx.ex.name) : allDone ? 'That was the last exercise.' : 'Some exercises still have sets left.'}</p></div>`
       : `<div class="wo-steps">
-        <div class="wo-stp"><label for="wo-w">${woWeightLabel(id)}</label><input id="wo-w" class="num" type="number" inputmode="decimal" step="any" min="0" value="${WO.w[id] === '' ? '' : esc(WO.w[id])}" placeholder="0" data-input="wo-w"><span class="pm"><button type="button" data-act="wo-step" data-k="w" data-v="-1" aria-label="Less weight">−</button><button type="button" data-act="wo-step" data-k="w" data-v="1" aria-label="More weight">+</button></span></div>
-        <div class="wo-stp"><label for="wo-r">Reps</label><input id="wo-r" class="num" type="number" inputmode="numeric" min="0" max="100" value="${esc(WO.r[id])}" data-input="wo-r"><span class="pm"><button type="button" data-act="wo-step" data-k="r" data-v="-1" aria-label="One rep fewer">−</button><button type="button" data-act="wo-step" data-k="r" data-v="1" aria-label="One rep more">+</button></span></div></div>`}
+        ${r.ladder ? '' : `<div class="wo-stp"><label for="wo-w">${woWeightLabel(id)}</label><input id="wo-w" class="num" type="number" inputmode="decimal" step="any" min="0" value="${WO.w[id] === '' ? '' : esc(WO.w[id])}" placeholder="0" data-input="wo-w"><span class="pm"><button type="button" data-act="wo-step" data-k="w" data-v="-1" aria-label="Less weight">−</button><button type="button" data-act="wo-step" data-k="w" data-v="1" aria-label="More weight">+</button></span></div>`}
+        <div class="wo-stp"><label for="wo-r">${r.ladder && ladderUnit(id) === 's' ? 'Seconds' : 'Reps'}</label><input id="wo-r" class="num" type="number" inputmode="numeric" min="0" ${r.ladder ? '' : 'max="100"'} value="${esc(WO.r[id])}" data-input="wo-r"><span class="pm"><button type="button" data-act="wo-step" data-k="r" data-v="-1" aria-label="One rep fewer">−</button><button type="button" data-act="wo-step" data-k="r" data-v="1" aria-label="One rep more">+</button></span></div></div>`}
       ${full ? (nextEx ? `<button type="button" class="btn primary block big" data-act="wo-go" data-i="${WO.i + 1}">Next exercise ${icon('right')}</button>` : `<button type="button" class="btn primary block big" data-act="wo-finish">${icon('check')}Finish workout</button>`)
         : `<button type="button" class="btn primary block big" data-act="wo-log">${icon('check')}${WO.edit != null ? `Update set ${k + 1}` : k < r.sets ? `Log set ${k + 1} of ${r.sets}` : `Log extra set ${k + 1}`}</button>${WO.edit != null ? `<div class="row" style="gap:8px"><button type="button" class="btn block" data-act="wo-edit-x">Cancel</button><button type="button" class="btn block danger" data-act="wo-unlog">${icon('trash')}Remove set ${k + 1}</button></div>` : ''}`}
       <ol class="wo-sets">${sets}</ol>
