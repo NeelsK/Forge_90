@@ -106,6 +106,10 @@ function ladderSuggestion(exId, beforeDate) {
   if (met >= std.length) return { text: `You met every standard entered so far. Add the next one on the Ladders page.`, last };
   return { text: `${met ? `Last time you met the ${LADDER_LEVELS[met - 1]} standard.` : 'Not at the beginner standard yet.'} Next: ${LADDER_LEVELS[met]}, ${stdTxt(std[met], ex)}.`, last };
 }
+/* How many set boxes to offer when logging: enough for the hardest standard on the step, so you
+   can log the sets you actually did even when today's target asks for fewer. */
+const ladderLogSets = (exId, sets) => Math.max(sets || 1, ...ladderStd(exId).map(s => s[0]));
+const ladderUnit = exId => EX[exId] && EX[exId].hold ? 's' : 'reps';
 /* A ladder row in a session: the step you are on that day, with sets and reps from its next standard. */
 function ladderRow(inst, row, i, daySw) {
   const [slot, , sets, , rest, , note] = row;

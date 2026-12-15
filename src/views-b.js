@@ -809,7 +809,7 @@ document.addEventListener('change', e => {
     return;
   }
   const inp = el.dataset.input;
-  if (inp === 'day-wo') { pushUndo('change workout'); const d = el.dataset.date; S.plan[d].w = el.value ? { t: el.value, wk: planWeek(d) } : null; commitPlan(el.value ? `Session set to ${TEMPLATES[el.value].name}` : 'Changed to a rest day'); }
+  if (inp === 'day-wo') { pushUndo('change workout'); const d = el.dataset.date; S.plan[d].w = el.value ? Object.assign({ t: el.value, wk: planWeek(d) }, TEMPLATES[el.value].ladder ? { d } : {}) : null; commitPlan(el.value ? `Session set to ${TEMPLATES[el.value].name}` : 'Changed to a rest day'); }
   if (inp === 'day-cardio') { pushUndo('change cardio'); const d = el.dataset.date;
     if (el.value && CARDIO[el.value]) { const cur = S.plan[d].c || {}; S.plan[d].c = { k: el.value, min: cur.min || cardioPlan().minutes, by: 'user' }; }
     else delete S.plan[d].c;

@@ -323,7 +323,7 @@ function viewDay(date) {
     <div class="row wrap">${phasePill(wk)}<span class="pill ${day.isTrain ? 'acc' : ''}">${day.isTrain ? 'Training day' : 'Rest day'}</span>${dayCardio(e) ? `<span class="pill cd-pill">${icon('heart')}Cardio</span>` : ''}</div><div class="spacer"></div>${syncBtnHTML()}
     <a class="btn icon ${prev ? '' : 'hidden'}" href="#/day/${prev}">${icon('left')}</a><a class="btn icon ${next ? '' : 'hidden'}" href="#/day/${next}">${icon('right')}</a></div>`;
 
-  const opts = `<option value="">— Rest day —</option>` + (e.w && TEMPLATES[e.w.t] && TEMPLATES[e.w.t].legacy ? `<option value="${e.w.t}" selected>${esc(TEMPLATES[e.w.t].name)} (earlier plan)</option>` : '') + ALL_PHASES.map(p => `<optgroup label="${p.name}">${p.templates.map(k => `<option value="${k}" ${e.w && e.w.t === k ? 'selected' : ''}>${esc(TEMPLATES[k].name)}</option>`).join('')}</optgroup>`).join('');
+  const opts = `<option value="">— Rest day —</option>` + (e.w && TEMPLATES[e.w.t] && TEMPLATES[e.w.t].legacy ? `<option value="${e.w.t}" selected>${esc(TEMPLATES[e.w.t].name)} (earlier plan)</option>` : '') + [LADDER_PHASE].concat(ALL_PHASES).map(p => `<optgroup label="${p.name}">${p.templates.map(k => `<option value="${k}" ${e.w && e.w.t === k ? 'selected' : ''}>${esc(TEMPLATES[k].name)}</option>`).join('')}</optgroup>`).join('');
   let woCard;
   if (e.w) {
     const t = TEMPLATES[e.w.t]; const rows = sessionRows(e.w);
@@ -333,7 +333,7 @@ function viewDay(date) {
         ${muscleMap(prim, sec).replace('class="mm"', 'class="mm" style="width:110px;height:110px;flex:none"')}</div>
       <div class="row wrap" style="margin-bottom:12px"><select class="inp" data-input="day-wo" data-date="${date}" style="max-width:280px">${opts}</select>
         <button class="btn ${S.done[date] ? 'primary' : ''}" data-act="toggle-done" data-date="${date}">${icon('check')}${S.done[date] ? 'Completed' : 'Mark complete'}</button><button class="btn primary" data-act="wo-open" data-d="${date}" title="One exercise at a time, with the rest timer">${icon('play')}Workout mode</button><button class="btn" data-act="print-wo" data-d="${date}" title="Print this session with space to write your sets">${icon('print')}Print</button></div>
-      <div class="scroll-x"><table class="ex-table"><thead><tr><th>#</th><th>Exercise</th><th>Target</th><th>Log sets (${wU()} × reps)</th></tr></thead><tbody>
+      <div class="scroll-x"><table class="ex-table"><thead><tr><th>#</th><th>Exercise</th><th>Target</th><th>${rows.every(r => r.ladder) ? 'Log sets (reps per set)' : `Log sets (${wU()} × reps)`}</th></tr></thead><tbody>
       ${rows.map((r, i) => exRowHTML(date, r, i)).join('')}</tbody></table></div>
       <div class="note" style="margin-top:12px">${icon('info')}<span><b>RIR</b> = reps in reserve (how many more clean reps you could do). Strength sets <span class="type-s">S</span>: rest 2–3 min. Hypertrophy sets <span class="type-h">H</span>: rest 60–120 s. Hover any exercise for step-by-step form.</span></div></div>`;
   } else {
@@ -377,7 +377,10 @@ function exRowHTML(date, r, i) {
     <td><div class="sets">${sets}</div>${hintHTML(date, r, sug)}</td></tr>`;
 }
 function setInputsHTML(date, r) {
-  const logs = (S.logs[date] || {})[r.ex.id] || []; const wl = r.ex.assist ? 'assist' : isBW(r.ex.id) ? '+' + wU() : wU();
+  const logs = (S.logs[date] || {})[r.ex.id] || [];
+  /* Ladder steps are bodyweight: one box per set for reps, or seconds on a hold. */
+  if (r.ladder) { const u = ladderUnit(r.ex.id); return Array.from({ length: ladderLogSets(r.ex.id, r.sets) }, (_, k) => { const s = logs[k] || {};
+    return `<div class="set ${s.r > 0 ? 'logged' : ''}"><span class="n">${k + 1}</span><input class="r num" type="number" inputmode="numeric" min="0" placeholder="${u === 's' ? 'sec' : 'reps'}" value="${s.r != null ? esc(s.r) : ''}" data-log="${date}|${r.ex.id}|${k}|r" aria-label="${esc(r.ex.name)} set ${k + 1} ${u === 's' ? 'seconds' : 'reps'}"></div>`; }).join(''); } const wl = r.ex.assist ? 'assist' : isBW(r.ex.id) ? '+' + wU() : wU();
   return Array.from({ length: r.sets }, (_, k) => { const s = logs[k] || {};
     return `<div class="set ${s.r > 0 ? 'logged' : ''}"><span class="n">${k + 1}</span><input class="w num" type="number" inputmode="decimal" step="${isMetric() ? 1.25 : 2.5}" min="0" placeholder="${wl}" value="${s.w != null ? esc(dLoad(s.w)) : ''}" data-log="${date}|${r.ex.id}|${k}|w" aria-label="${esc(r.ex.name)} set ${k + 1} weight"><span class="x">×</span><input class="r num" type="number" inputmode="numeric" min="0" max="100" placeholder="reps" value="${s.r != null ? esc(s.r) : ''}" data-log="${date}|${r.ex.id}|${k}|r" aria-label="${esc(r.ex.name)} set ${k + 1} reps"></div>`; }).join('');
 }
@@ -388,7 +391,7 @@ function loggedSets(date, rows) { let done = 0, total = 0; rows.forEach(r => { c
 function exLogged(date, r) { const l = (S.logs[date] || {})[r.ex.id] || []; for (let k = 0; k < r.sets; k++) if (!(l[k] && +l[k].r > 0)) return false; return true; }
 function todayLogHTML(date, rows) {
   const c = loggedSets(date, rows); const rest = r => r.rest >= 120 ? (r.rest / 60) + ' min' : r.rest + ' s';
-  return `<div class="tlog" data-tlog="${date}"><div class="tlog-h"><h3>Log sets</h3><span class="tiny muted">weight × reps — saves as you type</span><span class="pill ${c.done >= c.total ? 'acc' : ''}" id="tlog-count">${c.done} / ${c.total} sets</span></div>
+  return `<div class="tlog" data-tlog="${date}"><div class="tlog-h"><h3>Log sets</h3><span class="tiny muted">${rows.every(r => r.ladder) ? 'reps per set' : 'weight × reps'} — saves as you type</span><span class="pill ${c.done >= c.total ? 'acc' : ''}" id="tlog-count">${c.done} / ${c.total} sets</span></div>
     ${rows.map((r, i) => `<div class="tlog-ex ${exLogged(date, r) ? 'done' : ''}" data-tlog-ex="${r.ex.id}"><div class="tlog-name"><span class="tlog-n">${exLogged(date, r) ? icon('check') : i + 1}</span><div style="min-width:0"><div class="ex-line"><span class="ex-name" data-tip-ex="${r.ex.id}">${esc(r.ex.name)}</span>${swapBtnHTML(date, r)}</div><div class="ex-meta">${typeBadge(r)} <b>${r.sets} × ${esc(r.reps)}</b> · ${r.ladder ? 'Strict form' : 'RIR ' + esc(r.rir)} · rest ${rest(r)}${r.daySwap ? ' · swapped today' : ''}</div></div></div>
       <div class="tlog-sets"><div class="sets">${setInputsHTML(date, r)}</div>${hintHTML(date, r, suggestion(r.ex.id, r.reps, date))}</div></div>`).join('')}
     <div class="row wrap tlog-foot"><button class="btn ${S.done[date] ? 'primary' : ''}" data-act="toggle-done" data-date="${date}">${icon('check')}${S.done[date] ? 'Workout completed' : 'Mark workout complete'}</button><a class="btn ghost sm" href="#/day/${date}">Full day view ${icon('right')}</a></div></div>`;
