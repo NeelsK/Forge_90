@@ -31,10 +31,41 @@ const LADDERS = {
     steps: ['Wall Headstand', 'Crow Stand', 'Wall Handstand', 'Half Handstand Push-Up', 'Handstand Push-Up', 'Close Handstand Push-Up', 'Uneven Handstand Push-Up', 'Half One-Arm Handstand Push-Up', 'Lever Handstand Push-Up', 'One-Arm Handstand Push-Up'],
     holds: [1, 2, 3] }
 };
+/* Muscles per step, where a step works the body differently from its ladder's default: a plank
+   brings the core in, one-limb steps add the obliques, hanging steps add the grip and lats, and the
+   handstand ladder moves from neck and shoulder holds to pressing. [primary, secondary] by step. */
+const LADDER_MUSCLES = {
+  lad_push: { 1: [['chest'], ['frontDelt', 'triceps']], 2: [['chest'], ['frontDelt', 'triceps']], 3: [['chest'], ['frontDelt', 'triceps', 'abs']],
+    4: [['chest'], ['frontDelt', 'triceps', 'abs']], 5: [['chest'], ['frontDelt', 'triceps', 'abs']], 6: [['chest', 'triceps'], ['frontDelt', 'abs']],
+    7: [['chest', 'triceps'], ['frontDelt', 'abs', 'obliques']], 8: [['chest', 'triceps'], ['frontDelt', 'abs', 'obliques']],
+    9: [['chest', 'triceps'], ['frontDelt', 'abs', 'obliques']], 10: [['chest', 'triceps'], ['frontDelt', 'abs', 'obliques']] },
+  lad_squat: { 1: [['quads', 'glutes'], ['hamstrings', 'abs']], 2: [['quads', 'glutes'], ['hamstrings']], 3: [['quads', 'glutes'], ['hamstrings']],
+    4: [['quads'], ['glutes', 'hamstrings']], 5: [['quads', 'glutes'], ['hamstrings', 'adductors', 'calves']], 6: [['quads', 'glutes'], ['hamstrings', 'calves']],
+    7: [['quads', 'glutes'], ['hamstrings', 'adductors', 'calves']], 8: [['quads', 'glutes'], ['hamstrings', 'adductors', 'calves', 'abs']],
+    9: [['quads', 'glutes'], ['hamstrings', 'adductors', 'calves', 'abs']], 10: [['quads', 'glutes'], ['hamstrings', 'adductors', 'calves', 'abs']] },
+  lad_pull: { 1: [['lats', 'biceps'], ['upperBack', 'forearms']], 2: [['upperBack', 'lats'], ['biceps', 'rearDelt', 'forearms']],
+    3: [['lats'], ['biceps', 'upperBack', 'forearms']], 4: [['lats'], ['biceps', 'upperBack', 'forearms']], 5: [['lats'], ['biceps', 'upperBack', 'forearms']],
+    6: [['lats', 'biceps'], ['upperBack', 'forearms']], 7: [['lats', 'biceps'], ['upperBack', 'forearms', 'obliques']],
+    8: [['lats', 'biceps'], ['upperBack', 'forearms', 'obliques']], 9: [['lats', 'biceps'], ['upperBack', 'forearms', 'obliques']],
+    10: [['lats', 'biceps'], ['upperBack', 'forearms', 'obliques', 'abs']] },
+  lad_legraise: { 1: [['abs'], []], 2: [['abs'], ['obliques']], 3: [['abs'], ['obliques']], 4: [['abs'], ['obliques', 'quads']], 5: [['abs'], ['obliques', 'quads']],
+    6: [['abs'], ['obliques', 'forearms', 'lats']], 7: [['abs'], ['obliques', 'forearms', 'lats']], 8: [['abs'], ['obliques', 'forearms', 'lats', 'quads']],
+    9: [['abs'], ['obliques', 'forearms', 'lats', 'quads']], 10: [['abs'], ['obliques', 'forearms', 'lats', 'quads']] },
+  lad_bridge: { 1: [['glutes', 'hamstrings'], ['lowerBack']], 2: [['hamstrings', 'glutes'], ['lowerBack', 'triceps']], 3: [['glutes', 'lowerBack'], ['hamstrings', 'triceps']],
+    4: [['lowerBack', 'glutes'], ['hamstrings', 'traps']], 5: [['lowerBack', 'glutes'], ['hamstrings', 'quads']],
+    6: [['lowerBack', 'glutes'], ['hamstrings', 'quads', 'triceps', 'frontDelt']], 7: [['lowerBack', 'glutes'], ['hamstrings', 'quads', 'triceps', 'frontDelt']],
+    8: [['lowerBack', 'glutes'], ['hamstrings', 'quads', 'triceps', 'frontDelt']], 9: [['lowerBack', 'glutes', 'quads'], ['hamstrings', 'abs']],
+    10: [['lowerBack', 'glutes', 'quads'], ['hamstrings', 'abs', 'calves']] },
+  lad_hspu: { 1: [['traps', 'frontDelt'], ['abs', 'upperBack']], 2: [['frontDelt', 'triceps'], ['abs', 'forearms', 'chest']], 3: [['frontDelt', 'traps'], ['triceps', 'abs', 'forearms']],
+    4: [['frontDelt', 'triceps'], ['sideDelt', 'traps']], 5: [['frontDelt', 'triceps'], ['sideDelt', 'traps', 'upperBack']], 6: [['frontDelt', 'triceps'], ['sideDelt', 'traps']],
+    7: [['frontDelt', 'triceps'], ['sideDelt', 'traps', 'obliques']], 8: [['frontDelt', 'triceps'], ['sideDelt', 'traps', 'obliques', 'abs']],
+    9: [['frontDelt', 'triceps'], ['sideDelt', 'traps', 'obliques', 'abs']], 10: [['frontDelt', 'triceps'], ['sideDelt', 'traps', 'obliques', 'abs']] }
+};
 Object.entries(LADDERS).forEach(([slot, L]) => {
   const ids = L.steps.map((name, k) => {
     const id = slot + '_' + (k + 1);
-    E(id, name, L.group, L.equip, L.primary.slice(), L.secondary.slice(), true, [], [], '');
+    const mus = (LADDER_MUSCLES[slot] || {})[k + 1] || [L.primary, L.secondary];
+    E(id, name, L.group, L.equip, mus[0].slice(), mus[1].slice(), true, [], [], '');
     Object.assign(EX[id], { bw: true, ladder: slot, step: k + 1, hold: (L.holds || []).includes(k + 1) });
     return id;
   });
