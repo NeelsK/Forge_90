@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Oroshi-zz
-const SOURCE_URL = 'https://github.com/Oroshi-zz/Forge_90';
+const SOURCE_URL = 'https://github.com/NeelsK/Forge_90';
 const $ = (s, el = document) => el.querySelector(s);
 const PHONE_MQ = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
 const isPhone = () => !!(PHONE_MQ && PHONE_MQ.matches);

@@ -103,11 +103,11 @@ function defaultSettings() {
 let S = null;
 function freshState() {
   return { v: 5, onboarded: false, profile: null, settings: defaultSettings(), plan: {}, planEnd: null, weights: [], logs: {}, done: {}, created: todayISO(), customExercises: {}, customCardio: {},
-    foodPrefs: Object.assign({}, DEFAULT_FOOD_PREFS), favRecipes: {}, exOff: {}, customFoods: {}, foodOverrides: {}, customRecipes: {}, recipeOverrides: {}, recipeOff: {}, bgCustom: {}, grocery: {}, importMap: {}, favFoods: {}, pantry: [], gymCards: [] };
+    foodPrefs: Object.assign({}, DEFAULT_FOOD_PREFS), favRecipes: {}, exOff: {}, customFoods: {}, foodOverrides: {}, customRecipes: {}, recipeOverrides: {}, recipeOff: {}, bgCustom: {}, grocery: {}, importMap: {}, favFoods: {}, pantry: [], gymCards: [], ladder: {}, ladderStd: {} };
 }
 function migrateState() {
   const f = freshState();
-  ['weights', 'logs', 'done', 'customExercises', 'customCardio', 'foodPrefs', 'favRecipes', 'exOff', 'customFoods', 'foodOverrides', 'customRecipes', 'recipeOverrides', 'recipeOff', 'bgCustom', 'grocery', 'importMap', 'favFoods', 'pantry', 'gymCards'].forEach(k => { if (!S[k]) S[k] = f[k]; });
+  ['weights', 'logs', 'done', 'customExercises', 'customCardio', 'foodPrefs', 'favRecipes', 'exOff', 'customFoods', 'foodOverrides', 'customRecipes', 'recipeOverrides', 'recipeOff', 'bgCustom', 'grocery', 'importMap', 'favFoods', 'pantry', 'gymCards', 'ladder', 'ladderStd'].forEach(k => { if (!S[k]) S[k] = f[k]; });
   S.settings = Object.assign(defaultSettings(), S.settings);
   if (S.onboarded === undefined) S.onboarded = true;
   // research-backed extra exercises start switched off — applied once per exercise, so a user's own choice sticks
@@ -247,7 +247,9 @@ function cycleStartWeek(c) { return c === 1 ? 1 : 14 + (c - 2) * 13; }
 function cycleEndDate(c) { return addDays(S.settings.startDate, (cycleStartWeek(c) - 1 + 13) * 7 - 1); }
 function cycleStartDate(c) { return addDays(S.settings.startDate, (cycleStartWeek(c) - 1) * 7); }
 function phaseForWeek(wk) {
-  const c = cycleOfWeek(wk), w = weekInCycle(wk); const list = c === 1 ? CYCLE1 : CYCLEN;
+  const c = cycleOfWeek(wk), w = weekInCycle(wk);
+  if (ladderOn()) return Object.assign({}, LADDER_PHASE, { weeks: [1, 13], cycle: c, wic: w });
+  const list = c === 1 ? CYCLE1 : CYCLEN;
   const p = list.find(x => w >= x.weeks[0] && w <= x.weeks[1]) || list[list.length - 1];
   return Object.assign({}, p, { cycle: c, wic: w });
 }
@@ -424,6 +426,7 @@ const cardioOn = () => styles().cardio === true;
 /* Reps and rest are shifted by the same rule for every row, so a session reads consistently
    instead of mixing a 5-rep row with a 15-rep row when only one style is on. */
 function styleRow(type, sets, reps, rest) {
+  if (type === 'L') return { type, sets, reps, rest };
   const { s, h } = liftStyles();
   if (type === 'T' || (s && h)) return { type, sets, reps, rest };
   const want = s ? 'S' : 'H';
@@ -483,6 +486,7 @@ function assignWorkouts(plan, settings, dates, fromDate, overwrite) {
       if (d < fromDate) return;
       const i = tr.indexOf(d);
       const w = (i < 0 || !liftingOn()) ? null : { t: seq[(ph.key === 'test' ? i : ptr + i) % seq.length], wk };
+      if (w && ph.key === 'ladder') w.d = d;   // ladder rows serve the step you are on that day
       if (!plan[d]) plan[d] = { w, m: {} }; else if (overwrite) plan[d].w = w;
     });
     if (ph.key !== 'test') ptr += tr.length;
@@ -638,6 +642,7 @@ function sessionRows(inst) {
   const t = TEMPLATES[inst.t]; const wk = inst.wk || 1; const wip = weekInPhase(wk);
   const used = new Set(); const daySw = inst.sw || {}; const wStart = planWeekStart(wk);
   return orderByEquipment(t.rows.map(([slot, type, sets, reps, rest, off, note, pin], i) => {
+    if (isLadderSlot(slot)) { const lr = ladderRow(inst, t.rows[i], i, daySw); used.add(lr.ex.id); return lr; }
     const vars = slotVars(slot, wk);
     /* A PR test only means something if it measures the same lift every cycle. Rotating by week
        number did not do that: test week lands on a different week each cycle, so the number you
@@ -937,6 +942,7 @@ function lastPerformance(exId, beforeDate) {
   const h = exerciseHistory(exId).filter(x => x.d < beforeDate); return h.length ? h[h.length - 1] : null;
 }
 function suggestion(exId, reps, beforeDate) {
+  if (EX[exId] && EX[exId].ladder) return ladderSuggestion(exId, beforeDate);
   const last = lastPerformance(exId, beforeDate); if (!last) return null;
   const [lo, hi] = repRange(reps);
   const ex = EX[exId];

@@ -156,6 +156,16 @@ An administrator invites new users from Admin → Users. Each invite link works 
 
 ![Admin users](docs/screenshots/admin-users.png)
 
+## Progression ladders
+
+This fork adds bodyweight **progression ladders**: six movements (push-ups, squats, pull-ups, leg raises, bridges and handstand push-ups), each with ten steps from easy to hard.
+
+- Open **Workout plan → Set up ladders** (or go to `#/ladders`) and press **Use the ladder program**. Your sessions from today on become three rolling sessions (A: push-ups and leg raises, B: pull-ups and squats, C: handstand push-ups and bridges) across your training days.
+- Each step has three standards (beginner, intermediate, progression), entered as sets × reps, or sets × seconds for holds. They start empty, so you fill them in on the Ladders page from the source you train with.
+- A session serves the step you are on, with sets and reps from the next standard you haven't met yet. Log reps (or seconds for holds) as usual.
+- Once the last session on a step meets its progression standard, the session shows **Step up**, which moves that ladder up a step from tomorrow. You can also pick a step yourself on the Ladders page. Step changes are kept as dated history, so earlier sessions still show the step they were done on.
+- **Back to the FORGE 90 program** switches back, from today on.
+
 ## Installation
 
 GitHub Container Registry:

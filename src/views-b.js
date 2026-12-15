@@ -669,7 +669,7 @@ function render() {
   if (phone && hubOf(page) === 'kitchen' && page !== 'recipe') { const k = page === 'foods' && arg ? page + '/' + arg : page; if (UI.lastKit !== k) { UI.lastKit = k; saveUI(); } }
   document.body.classList.toggle('compact', !!UI.navCollapsed);
   if (page === 'day' && arg) ensurePlanThrough(arg);
-  const sec = ({ '': 'dashboard', calendar: 'calendar', day: 'day', workouts: 'workouts', diet: 'diet', foods: 'foods', recipe: 'foods', 'recipe-edit': 'foods', grocery: 'grocery', prep: 'grocery', progress: 'progress', settings: 'settings', account: 'settings', admin: 'settings', you: 'settings' })[page || ''] || 'dashboard';
+  const sec = ({ '': 'dashboard', calendar: 'calendar', day: 'day', workouts: 'workouts', ladders: 'workouts', diet: 'diet', foods: 'foods', recipe: 'foods', 'recipe-edit': 'foods', grocery: 'grocery', prep: 'grocery', progress: 'progress', settings: 'settings', account: 'settings', admin: 'settings', you: 'settings' })[page || ''] || 'dashboard';
   document.body.dataset.sec = sec; applyBackground(sec);
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (page === 'day' ? 'calendar' : (page === 'recipe' || page === 'recipe-edit') ? 'foods' : (page || ''))));
   const sy = window.scrollY; const same = render._last === h; render._last = h;
@@ -679,7 +679,8 @@ function render() {
     case 'recipe-edit': if (!RE) { location.replace(UI.reReturn || '#/foods'); return; } html = recipeEditorHTML(); break;
     case 'calendar': html = viewCalendar(); break;
     case 'day': html = phone ? viewToday(arg) : viewDay(arg); break;
-    case 'workouts': html = viewWorkouts(); break;
+    case 'workouts': html = ladderBannerHTML() + viewWorkouts(); break;
+    case 'ladders': html = viewLadders(); break;
     case 'diet': html = viewDiet(); break;
     case 'grocery': html = viewGrocery(); break;
     case 'progress': html = viewProgress(); break;

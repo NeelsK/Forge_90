@@ -371,10 +371,11 @@ body.dragging-cal .float-trash { transform: translateX(-50%) translateY(0); }
 .ex-table td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; }
 .ex-name { font-weight: 700; cursor: help; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .ex-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-.type-s, .type-h, .type-t { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; letter-spacing: .04em; }
+.type-s, .type-h, .type-t, .type-l { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; letter-spacing: .04em; }
 .type-s { background: color-mix(in srgb, var(--kcal) 18%, transparent); color: var(--kcal); }
 .type-h { background: color-mix(in srgb, var(--prot) 18%, transparent); color: var(--prot); }
 .type-t { background: color-mix(in srgb, var(--k-test) 22%, transparent); color: var(--k-test); }
+.type-l { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent-text); }
 .sets { display: flex; flex-wrap: wrap; gap: 6px; }
 .set { display: flex; align-items: center; gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px 5px; }
 .set .n { font-size: 10px; color: var(--muted); font-weight: 700; width: 12px; text-align: center; }
